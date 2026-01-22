@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Secure System</title>
+<style>
+:root{
+  --bg:#050607; --fg:#00ff9c; --card:#0a0f0c; --line:rgba(0,255,156,.35);
+}
+.light{ --bg:#f4f6f6; --fg:#0a7; --card:#ffffff; --line:rgba(0,160,120,.35); }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Consolas,monospace;overflow:hidden}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr}
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+.brand{letter-spacing:2px}
+.gear{cursor:pointer;font-size:18px}
+.stage{position:relative;height:100%}
+
+/* Panels */
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:.6s}
+.hidden{opacity:0;pointer-events:none}
+.card{
+  background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.8));
+  border:1px solid var(--line); box-shadow:0 0 40px rgba(0,255,156,.15);
+  border-radius:14px; padding:18px; width:92%; max-width:420px
+}
+h2{margin:0 0 10px}
+input,button{
+  width:100%; padding:12px; border-radius:10px;
+  background:transparent; color:var(--fg);
+  border:1px solid var(--line); outline:none
+}
+button{cursor:pointer;margin-top:10px}
+.small{font-size:12px;opacity:.8}
+
+/* Matrix background */
+#matrix{position:absolute;inset:0;opacity:.35;pointer-events:none}
+
+/* Loader */
+.codes{height:140px;overflow:hidden;border:1px dashed var(--line);border-radius:10px;padding:8px;margin:10px 0;font-size:12px}
+.codes div{animation:scroll 6s linear infinite}
+@keyframes scroll{to{transform:translateY(-50%)}}
+.progress{height:8px;background:#022;border-radius:10px;overflow:hidden}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#0f8,#7fffd4);animation:load 10s linear forwards}
+@keyframes load{to{width:100%}}
+.glitch{animation:glitch 1.2s infinite}
+@keyframes glitch{
+  0%{text-shadow:0 0 6px rgba(0,255,156,.6)}
+  30%{text-shadow:2px 0 red,-2px 0 cyan}
+  60%{text-shadow:-2px 0 red,2px 0 cyan}
+}
+
+/* Settings modal */
+.modal{position:absolute;right:14px;top:48px;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:10px;width:220px;box-shadow:0 0 30px rgba(0,255,156,.15)}
+.row{display:flex;justify-content:space-between;align-items:center;padding:6px 4px;font-size:13px}
+.toggle{cursor:pointer;opacity:.9}
+.dot{margin-left:4px}
+
+/* Map */
+.mapWrap{
+  position:absolute; right:10px; top:60px;
+  width:50vw; max-width:560px; height:38vh;
+  border:1px solid var(--line); border-radius:14px;
+  box-shadow:0 0 30px rgba(0,255,156,.15);
+  overflow:hidden
+}
+.mapHidden{display:none}
+@media(max-width:900px){
+  .mapWrap{display:none}
+}
+.footer{position:absolute;bottom:10px;width:100%;text-align:center;font-size:11px;opacity:.6}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="brand glitch">SYSTEM</div>
+    <div class="gear" onclick="toggleSettings()">⚙️</div>
+  </div>
+
+  <div class="stage">
+    <canvas id="matrix"></canvas>
+
+    <!-- Screen 1 -->
+    <div class="panel" id="s1">
+      <div class="card">
+        <h2>Access Request</h2>
+        <input id="inp" placeholder="Phone Number or Email">
+        <button onclick="go2()">NEXT</button>
+        <div class="small">Secure Channel</div>
+      </div>
+    </div>
+
+    <!-- Screen 2 -->
+    <div class="panel hidden" id="s2">
+      <div class="card">
+        <h2 class="glitch">Initializing</h2>
+        <div class="codes"><div id="codeFlow"></div></div>
+        <div class="progress"><div class="bar"></div></div>
+        <div class="small" id="ttsTxt">Please wait… Loading data</div>
+      </div>
+    </div>
+
+    <!-- Screen 3 -->
+    <div class="panel hidden" id="s3">
+      <div class="card">
+        <h2>Enter Code</h2>
+        <input placeholder="dd.ch-AX91">
+        <input placeholder="dd.ch-ZK02">
+        <input placeholder="dd.ch-Q7M4">
+        <input placeholder="dd.ch-PL88">
+        <input placeholder="dd.ch-R9V3">
+        <button onclick="go4()">VERIFY</button>
+      </div>
+    </div>
+
+    <!-- Screen 4 -->
+    <div class="panel hidden" id="s4">
+      <div class="card">
+        <h2 class="glitch">Finalizing</h2>
+        <div class="codes"><div id="codeFlow2"></div></div>
+        <div class="progress"><div class="bar"></div></div>
+        <button onclick="download()">Download</button>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="modal hidden" id="settings">
+      <div class="row">
+        <span>Theme</span>
+        <span class="toggle" onclick="toggleTheme()">Light / Dark</span>
+      </div>
+      <div class="row">
+        <span>Language<span class="dot">•</span></span>
+        <span class="toggle" onclick="toggleLang()">EN / AR</span>
+      </div>
+      <div class="row">
+        <span>Map</span>
+        <span class="toggle" onclick="toggleMap()">Show / Hide</span>
+      </div>
+      <div class="row">
+        <span>Map Mode</span>
+        <span class="toggle" onclick="toggleMapMode()">2D / 3D</span>
+      </div>
+    </div>
+
+    <!-- Map -->
+    <div class="mapWrap" id="mapWrap">
+      <canvas id="map"></canvas>
+    </div>
+
+    <div class="footer">Al‑Najm</div>
+  </div>
+</div>
+
+<script>
+// Helpers
+const $=id=>document.getElementById(id);
+const isMobile=()=>matchMedia('(max-width:900px)').matches;
+
+// Panels
+function hide(e){e.classList.add('hidden')}
+function show(e){e.classList.remove('hidden')}
+const s1=$('s1'),s2=$('s2'),s3=$('s3'),s4=$('s4');
+
+// Navigation
+function go2(){ hide(s1); show(s2); speak(); vibrate(); setTimeout(()=>{hide(s2);show(s3)},3500);}
+function go4(){ hide(s3); show(s4); speak(); vibrate(); }
+
+// Settings
+function toggleSettings(){ $('settings').classList.toggle('hidden'); }
+function toggleTheme(){ document.body.classList.toggle('light'); }
+let lang='en';
+function toggleLang(){
+  lang=lang==='en'?'ar':'en';
+  $('ttsTxt').textContent = lang==='ar'
+    ? 'الرجاء الانتظار… جاري تحميل البيانات'
+    : 'Please wait… Loading data';
+  speak();
+}
+let mapVisibleDesktop=true, mapVisibleMobile=false, map3D=false;
+function applyMapVisibility(){
+  const mw=$('mapWrap');
+  if(isMobile()){
+    mw.style.display = mapVisibleMobile?'block':'none';
+  }else{
+    mw.style.display = mapVisibleDesktop?'block':'block';
+  }
+}
+function toggleMap(){
+  if(isMobile()){ mapVisibleMobile=!mapVisibleMobile; }
+  applyMapVisibility();
+}
+function toggleMapMode(){ map3D=!map3D; }
+
+// TTS + vibration
+function speak(){
+  const u=new SpeechSynthesisUtterance(
+    lang==='ar'?'الرجاء الانتظار… جاري تحميل البيانات':'Please wait… Loading data'
+  );
+  u.lang='ar-EG'; speechSynthesis.speak(u);
+}
+function vibrate(){ if(navigator.vibrate) navigator.vibrate([120,80,120]); }
+
+// Matrix
+const c=$('matrix'),ctx=c.getContext('2d');
+function resize(){c.width=innerWidth;c.height=innerHeight}resize();addEventListener('resize',resize);
+const chars='01ABCDEF#$%'; const drops=Array(200).fill(1);
+setInterval(()=>{
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(0,0,c.width,c.height);
+  ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--fg');
+  ctx.font='12px monospace';
+  drops.forEach((y,i)=>{
+    ctx.fillText(chars[Math.floor(Math.random()*chars.length)],i*10,y*10);
+    if(y*10>c.height&&Math.random()>0.975)drops[i]=0; drops[i]++;
+  });
+},50);
+
+// Codes
+function fill(el){
+  let s=''; for(let i=0;i<120;i++) s+=`[${Math.random().toString(16).slice(2,8)}] ACCESS\n`;
+  el.textContent=s;
+}
+fill($('codeFlow')); fill($('codeFlow2'));
+
+// Map
+const m=$('map'),mx=m.getContext('2d');
+function mResize(){m.width=$('mapWrap').clientWidth;m.height=$('mapWrap').clientHeight}mResize();addEventListener('resize',mResize);
+setInterval(()=>{
+  mx.clearRect(0,0,m.width,m.height);
+  // grid
+  mx.strokeStyle='rgba(0,255,156,.25)';
+  for(let x=0;x<m.width;x+=40){mx.beginPath();mx.moveTo(x,0);mx.lineTo(x,m.height);mx.stroke();}
+  for(let y=0;y<m.height;y+=40){mx.beginPath();mx.moveTo(0,y);mx.lineTo(m.width,y);mx.stroke();}
+  // points
+  for(let i=0;i<10;i++){
+    const x=Math.random()*m.width,y=Math.random()*m.height;
+    mx.fillStyle='rgba(0,255,156,.9)';
+    mx.beginPath(); mx.arc(x,y,2.5,0,Math.PI*2); mx.fill();
+    mx.strokeStyle='rgba(0,255,156,.4)';
+    mx.beginPath(); mx.arc(x,y,12,0,Math.PI*2); mx.stroke();
+  }
+  if(map3D){
+    mx.fillStyle='rgba(0,0,0,.25)'; mx.fillRect(0,0,m.width,m.height);
+  }
+},900);
+
+// Download
+function download(){
+  const blob=new Blob([document.documentElement.outerHTML],{type:'text/html'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='system_access.html'; a.click();
+}
+
+// Init
+applyMapVisibility();
+</script>
+</body>
+</html>
